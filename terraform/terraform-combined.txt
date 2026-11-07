@@ -1,0 +1,141 @@
+# Gop noi dung providers.tf, main.tf va variables.tf
+# File nay chi de doc tham khao trong Notepad, khong phai file Terraform chay truc tiep.
+
+# ==================== providers.tf ====================
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+# ==================== main.tf ====================
+# AMI Amazon Linux 2023 mới nhất
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+}
+
+# 1. VPC + Subnets + Internet Gateway + Default SG
+module "vpc" {
+  source = "./module/vpc"
+
+  name                = "lab01"
+  vpc_cidr            = var.vpc_cidr
+  public_subnet_cidr  = var.public_subnet_cidr
+  private_subnet_cidr = var.private_subnet_cidr
+  az                  = "${var.region}a"
+}
+
+# 2. NAT Gateway (nằm ở Public Subnet)
+module "nat" {
+  source = "./module/nat"
+
+  name             = "lab01"
+  public_subnet_id = module.vpc.public_subnet_id
+
+  depends_on = [module.vpc] # đảm bảo IGW đã gắn vào VPC
+}
+
+# 3. Route Tables (Public -> IGW, Private -> NAT)
+module "route_tables" {
+  source = "./module/route_tables"
+
+  name              = "lab01"
+  vpc_id            = module.vpc.vpc_id
+  igw_id            = module.vpc.igw_id
+  nat_gateway_id    = module.nat.nat_gateway_id
+  public_subnet_id  = module.vpc.public_subnet_id
+  private_subnet_id = module.vpc.private_subnet_id
+}
+
+# 4. Security Groups
+module "security_group" {
+  source = "./module/security_group"
+
+  name   = "lab01"
+  vpc_id = module.vpc.vpc_id
+  my_ip  = var.my_ip
+}
+
+# 5. EC2
+module "public_ec2" {
+  source = "./module/ec2"
+
+  name          = "lab01-public-ec2-v2"
+  ami_id        = data.aws_ami.al2023.id
+  instance_type = var.instance_type
+  subnet_id     = module.vpc.public_subnet_id
+  sg_id         = module.security_group.public_sg_id
+  key_name      = var.key_name
+}
+
+module "private_ec2" {
+  source = "./module/ec2"
+
+  name          = "lab01-private-ec2"
+  ami_id        = data.aws_ami.al2023.id
+  instance_type = var.instance_type
+  subnet_id     = module.vpc.private_subnet_id
+  sg_id         = module.security_group.private_sg_id
+  key_name      = var.key_name
+
+  # Private route table (-> NAT) phải xong trước khi tạo instance
+  depends_on = [module.route_tables]
+}
+
+# ==================== variables.tf ====================
+variable "region" {
+  description = "AWS region"
+  type        = string
+  default     = "ap-southeast-1"
+}
+
+variable "my_ip" {
+  description = "IP public của bạn dạng CIDR, ví dụ 1.2.3.4/32 (dùng cho SG của Public EC2)"
+  type        = string
+}
+
+variable "key_name" {
+  description = "Tên Key Pair đã tạo sẵn trên AWS"
+  type        = string
+}
+
+variable "instance_type" {
+  description = "Loại instance"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "vpc_cidr" {
+  type    = string
+  default = "10.0.0.0/16"
+}
+
+variable "public_subnet_cidr" {
+  type    = string
+  default = "10.0.1.0/24"
+}
+
+variable "private_subnet_cidr" {
+  type    = string
+  default = "10.0.2.0/24"
+}
