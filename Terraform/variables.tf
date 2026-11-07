@@ -15,7 +15,7 @@ variable "key_name" {
 }
 
 variable "ami_id" {
-  description = "AMI ID của Ubuntu Linux 2023"
+  description = "AMI ID của Ubuntu 24.04"
   type        = string
   default     = "ami-02a9cdd4e98bc3c78" # Thay bằng AMI ID mới nhất nếu cần
 }
