@@ -347,14 +347,3 @@ aws ec2 describe-nat-gateways --region us-east-1 --query "NatGateways[].[NatGate
 aws ec2 describe-addresses --region us-east-1
 ```
 
-## 13. Lỗi thường gặp
-
-| Lỗi | Nguyên nhân và cách xử lý |
-|---|---|
-| `UnauthorizedOperation` khi tạo VPC | IAM user thiếu quyền, hoặc đang dùng sai region. Kiểm tra quyền của IAM user, `region` trong `terraform.tfvars`, tham số `--region` và biến môi trường `AWS_REGION` |
-| `InvalidKeyPair.NotFound` | Key Pair `lab01-key` chưa tồn tại ở `us-east-1`. Tạo lại đúng region (mục 6.2) |
-| `Permission denied (publickey)` | Sai user hoặc sai file key. AMI Ubuntu dùng user `ubuntu`, không phải `ec2-user` |
-| SSH `Connection timed out` | IP hiện tại không khớp `my_ip`, đang bật VPN, hoặc mạng chặn port 22. Lấy lại IP trên trang What Is My IP, cập nhật `my_ip` rồi apply/deploy lại |
-| `InvalidClientTokenId` hoặc lỗi xác thực | Access Key sai hoặc đã bị vô hiệu hóa. Chạy lại `aws configure` với key đúng (mục 6.1) |
-| Stack CloudFormation ở `ROLLBACK_COMPLETE` | Tạo stack thất bại. Xem lỗi bằng `aws cloudformation describe-stack-events --stack-name <tên-stack>`, xóa stack rồi tạo lại |
-| Chạy Terraform ở sai thư mục | Luôn `cd` vào thư mục `Terraform` trước khi chạy lệnh, nếu không sẽ sinh ra file state thừa ở thư mục khác |
