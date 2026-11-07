@@ -2,5 +2,9 @@
 *.tfstate
 *.tfstate.*
 terraform.tfvars
+*.auto.tfvars
+*.tfplan
+tfplan
 *.pem
 crash.log
+crash.*.log
