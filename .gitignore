@@ -8,3 +8,4 @@ tfplan
 *.pem
 crash.log
 crash.*.log
+CloudFormation/packaged.yaml
